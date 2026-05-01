@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "608992056933",
+    "project_id": "ipl-simulator-2026",
+    "storage_bucket": "ipl-simulator-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608992056933:android:f18cb0bcc86f8f182f588c",
+        "android_client_info": {
+          "package_name": "com.example.ipl_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBroEKzBliC8du1vpH7aVrMH6afO4xZtPA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

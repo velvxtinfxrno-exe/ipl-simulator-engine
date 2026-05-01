@@ -1,0 +1,11 @@
+# Secret Firebase Keys
+backend/serviceAccountKey.json
+
+# Flutter/Dart build files
+ipl_app/.dart_tool/
+ipl_app/build/
+ipl_app/.flutter-plugins
+ipl_app/.flutter-plugins-dependencies
+
+# Python cache
+backend/__pycache__/
