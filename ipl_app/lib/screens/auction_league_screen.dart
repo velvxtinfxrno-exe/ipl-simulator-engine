@@ -6,9 +6,10 @@ import 'auction_lineup_screen.dart';
 import 'auction_match_screen.dart';
 
 class AuctionLeagueScreen extends StatefulWidget {
-  const AuctionLeagueScreen({super.key, required this.league});
+  const AuctionLeagueScreen({super.key, required this.league, this.onChanged});
 
   final AuctionLeague league;
+  final VoidCallback? onChanged;
 
   @override
   State<AuctionLeagueScreen> createState() => _AuctionLeagueScreenState();
@@ -20,7 +21,8 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
     final league = widget.league;
     final next = league.nextPlayerFixture;
     final aiRound = league.nextAiRound;
-    final completed = league.completed == league.fixtures.length;
+    final aiPlayoff = league.nextAiPlayoff;
+    final champion = league.champion;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Offline league')),
@@ -38,13 +40,14 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
                 '${league.completed} of ${league.fixtures.length} fixtures completed',
               ),
               const SizedBox(height: 12),
-              if (completed)
+              if (champion != null)
                 Text(
-                  '${league.standings.first.team.name} finishes top of the league',
-                )
-              else if (next != null) ...[
+                  '${champion.name} wins the season',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              if (next != null) ...[
                 Text(
-                  'Round ${next.round} · vs ${next.opponentOf(league.human).name}',
+                  '${next.label} · vs ${next.opponentOf(league.human).name}',
                 ),
                 FilledButton(
                   onPressed: () => _play(next),
@@ -57,9 +60,26 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
               ],
               if (aiRound != null)
                 OutlinedButton(
-                  onPressed: () => setState(league.simulateNextAiRound),
+                  onPressed: () => _change(league.simulateNextAiRound),
                   child: Text('Simulate AI fixtures · Round $aiRound'),
                 ),
+              if (aiPlayoff != null)
+                OutlinedButton(
+                  onPressed: () => _change(league.simulateNextAiPlayoff),
+                  child: Text('Simulate ${aiPlayoff.label}'),
+                ),
+              if (league.playoffsReady) ...[
+                Text('Playoffs', style: Theme.of(context).textTheme.titleLarge),
+                for (final fixture in league.playoffFixtures)
+                  ListTile(
+                    title: Text(
+                      '${fixture.label} · ${fixture.home.name} vs ${fixture.away.name}',
+                    ),
+                    subtitle: Text(
+                      league.resultOf(fixture)?.summary ?? 'Upcoming',
+                    ),
+                  ),
+              ],
               const SizedBox(height: 16),
               Text(
                 'Points table',
@@ -99,10 +119,15 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
     );
   }
 
+  void _change(VoidCallback change) {
+    setState(change);
+    widget.onChanged?.call();
+  }
+
   Future<void> _play(LeagueFixture fixture) async {
     final league = widget.league;
     void onComplete(CricketMatch match) =>
-        setState(() => league.completePlayerMatch(fixture, match));
+        _change(() => league.completePlayerMatch(fixture, match));
     final inProgress = league.matchInProgress(fixture);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -111,10 +136,19 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
                 team: league.human,
                 opponents: [fixture.opponentOf(league.human)],
                 fixturePitch: fixture.pitch,
-                startFixture: (xi) => league.startPlayerMatch(fixture, xi),
+                startFixture: (xi) {
+                  final match = league.startPlayerMatch(fixture, xi);
+                  widget.onChanged?.call();
+                  return match;
+                },
                 onFixtureComplete: onComplete,
+                onFixtureProgress: widget.onChanged,
               )
-            : AuctionMatchScreen(match: inProgress, onCompleted: onComplete),
+            : AuctionMatchScreen(
+                match: inProgress,
+                onCompleted: onComplete,
+                onProgress: widget.onChanged,
+              ),
       ),
     );
     if (mounted) setState(() {});

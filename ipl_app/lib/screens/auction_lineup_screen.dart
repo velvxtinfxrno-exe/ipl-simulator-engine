@@ -13,6 +13,7 @@ class AuctionLineupScreen extends StatefulWidget {
     this.fixturePitch,
     this.startFixture,
     this.onFixtureComplete,
+    this.onFixtureProgress,
   });
 
   final AuctionTeam team;
@@ -20,6 +21,7 @@ class AuctionLineupScreen extends StatefulWidget {
   final Pitch? fixturePitch;
   final CricketMatch Function(Squad)? startFixture;
   final ValueChanged<CricketMatch>? onFixtureComplete;
+  final VoidCallback? onFixtureProgress;
 
   @override
   State<AuctionLineupScreen> createState() => _AuctionLineupScreenState();
@@ -255,6 +257,7 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
         builder: (_) => AuctionMatchScreen(
           match: match,
           onCompleted: widget.onFixtureComplete,
+          onProgress: widget.onFixtureProgress,
         ),
       ),
     );

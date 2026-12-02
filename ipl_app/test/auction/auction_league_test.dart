@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ipl_app/auction/auction.dart';
 import 'package:ipl_app/auction/auction_league.dart';
 import 'package:ipl_app/engine/engine.dart';
@@ -10,6 +13,7 @@ import 'package:ipl_app/screens/auction_screen.dart';
 import '../engine/helpers.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   test(
     'ten teams each play nine distinct opponents and every result is counted once',
     () {
@@ -36,7 +40,7 @@ void main() {
         );
       }
 
-      while (league.nextPlayerFixture != null) {
+      while (league.completed < 45) {
         final fixture = league.nextPlayerFixture!;
         final xi = Squad(
           teams.first.name,
@@ -54,6 +58,48 @@ void main() {
         league.simulateNextAiRound();
       }
       expect(league.completed, 45);
+      final seeds = league.standings.take(4).map((row) => row.team).toList();
+      expect(league.playoffFixtures.map((fixture) => fixture.home), [
+        seeds[0],
+        seeds[2],
+      ]);
+      expect(league.playoffFixtures.map((fixture) => fixture.away), [
+        seeds[1],
+        seeds[3],
+      ]);
+      for (var i = 0; i < 4; i++) {
+        final fixture = league.nextPlayerFixture;
+        if (fixture == null) {
+          league.simulateNextAiPlayoff();
+        } else {
+          final xi = Squad(
+            league.human.name,
+            league.human.squad.map((p) => p.player).toList(),
+          );
+          final match = league.startPlayerMatch(fixture, xi)..playAll();
+          league.completePlayerMatch(fixture, match);
+        }
+      }
+      expect(
+        league.playoffFixtures.map((fixture) => fixture.stage),
+        PlayoffStage.values,
+      );
+      expect(league.champion, isNotNull);
+      final restored = AuctionLeague.fromJson(
+        jsonDecode(jsonEncode(league.toJson())) as Map<String, dynamic>,
+        teams
+            .expand((team) => team.squad.map((purchase) => purchase.player))
+            .toList(),
+      );
+      expect(restored.champion?.id, league.champion?.id);
+      expect(
+        restored.playoffFixtures.map(
+          (fixture) => restored.resultOf(fixture)?.summary,
+        ),
+        league.playoffFixtures.map(
+          (fixture) => league.resultOf(fixture)?.summary,
+        ),
+      );
       expect(league.nextAiRound, isNull);
       expect(league.standings.every((row) => row.played == 9), isTrue);
       expect(
@@ -143,15 +189,46 @@ void main() {
       );
       expect(match.first.deliveries, hasLength(1));
 
+      final previousBall = match.first.deliveries.single;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        MaterialApp(home: AuctionScreen(players: allPlayers)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Resume offline season'));
+      await tester.pumpAndSettle();
+      final restored = tester
+          .widget<AuctionLeagueScreen>(find.byType(AuctionLeagueScreen))
+          .league;
+      final restoredFixture = restored.nextPlayerFixture!;
+      expect(restored.completed, 4);
+      await tester.tap(find.text('Resume fixture'));
+      await tester.pumpAndSettle();
+      final resumedMatch = tester
+          .widget<AuctionMatchScreen>(find.byType(AuctionMatchScreen))
+          .match;
+      expect(
+        resumedMatch.first.deliveries.single.result.outcome,
+        previousBall.result.outcome,
+      );
+      expect(
+        resumedMatch.first.deliveries.single.scoreAfter,
+        previousBall.scoreAfter,
+      );
+
       await tester.tap(find.text('Simulate to end'));
       await tester.pump();
-      expect(find.text(match.result()!), findsOneWidget);
+      expect(find.text(resumedMatch.result()!), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('5 of 45 fixtures completed'), findsOneWidget);
-      expect(league.resultOf(first)?.summary, match.result());
-      expect(league.standings.every((row) => row.played == 1), isTrue);
-      expect(league.nextPlayerFixture?.round, 2);
+      expect(
+        restored.resultOf(restoredFixture)?.summary,
+        resumedMatch.result(),
+      );
+      expect(restored.standings.every((row) => row.played == 1), isTrue);
+      expect(restored.nextPlayerFixture?.round, 2);
       await tester.pumpWidget(const SizedBox());
     },
   );

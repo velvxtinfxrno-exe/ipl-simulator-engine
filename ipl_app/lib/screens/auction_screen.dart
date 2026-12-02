@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auction/auction_engine.dart';
 import '../auction/auction_league.dart';
@@ -9,6 +11,8 @@ import '../online/room_backend.dart';
 import 'auction_league_screen.dart';
 import 'auction_lineup_screen.dart';
 import 'online_auction_screen.dart';
+
+const _seasonKey = 'offline-auction-season';
 
 const _bg = Color(0xFF0E1116);
 const _card = Color(0xFF171B22);
@@ -56,18 +60,52 @@ class _AuctionScreenState extends State<AuctionScreen> {
   AuctionController? _c;
   AuctionLeague? _league;
   Timer? _timer;
+  Future<void> _pendingSave = Future.value();
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    if (widget.players != null) {
-      _pool = widget.players;
-    } else {
-      loadPlayers().then((p) => setState(() => _pool = p)).catchError((Object e) {
-        setState(() => _error = '$e');
-      });
+    _pool = widget.players;
+    unawaited(_restoreLeague());
+  }
+
+  Future<void> _restoreLeague() async {
+    try {
+      final players = _pool ?? await loadPlayers();
+      if (!mounted) return;
+      setState(() => _pool = players);
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getString(_seasonKey);
+      if (!mounted || saved == null || _league != null) return;
+      final league = AuctionLeague.fromJson(jsonDecode(saved) as Map<String, dynamic>, players);
+      setState(() => _league = league);
+    } catch (error) {
+      if (!mounted) return;
+      if (_pool == null) {
+        setState(() => _error = '$error');
+      } else {
+        _showSaveIssue('The saved season could not be opened.');
+      }
     }
+  }
+
+  void _showSaveIssue(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _saveLeague() {
+    final snapshot = jsonEncode(_league!.toJson());
+    _pendingSave = _pendingSave.then((_) async {
+      try {
+        final preferences = await SharedPreferences.getInstance();
+        if (!await preferences.setString(_seasonKey, snapshot)) {
+          throw StateError('Season write failed.');
+        }
+      } catch (_) {
+        if (mounted) _showSaveIssue('Could not save the offline season.');
+      }
+    });
   }
 
   @override
@@ -89,20 +127,28 @@ class _AuctionScreenState extends State<AuctionScreen> {
     _c?.dispose();
     setState(() {
       _c = null;
-      _league = null;
     });
   }
 
   void _openLeague() {
     final controller = _c!;
     try {
-      final league = _league ??= AuctionLeague(controller.auction.teams, controller.human);
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => AuctionLeagueScreen(league: league)),
-      );
+      if (_league?.human != controller.human) {
+        _league = AuctionLeague(controller.auction.teams, controller.human);
+        _saveLeague();
+      }
+      _resumeLeague();
     } on InvalidSquad catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
     }
+  }
+
+  void _resumeLeague() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AuctionLeagueScreen(league: _league!, onChanged: _saveLeague),
+      ),
+    );
   }
 
   @override
@@ -118,6 +164,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     ? _TeamPicker(
                         onPick: _begin,
                         players: _pool!.length,
+                        onResume: _league == null ? null : _resumeLeague,
                         onOnline: () => Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => OnlineAuctionScreen(players: _pool!, backend: widget.backend))),
                       )
@@ -149,9 +196,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
 // ---------------------------------------------------------------------------
 
 class _TeamPicker extends StatelessWidget {
-  const _TeamPicker({required this.onPick, required this.players, required this.onOnline});
+  const _TeamPicker({required this.onPick, required this.players, required this.onOnline, this.onResume});
   final void Function(String) onPick;
   final VoidCallback onOnline;
+  final VoidCallback? onResume;
   final int players;
 
   @override
@@ -164,6 +212,8 @@ class _TeamPicker extends StatelessWidget {
           children: [
             const Text('MEGA AUCTION', style: TextStyle(color: _gold, letterSpacing: 3, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
+            if (onResume != null)
+              FilledButton(onPressed: onResume, child: const Text('Resume offline season')),
             const Text('Pick your franchise', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text('₹120 Cr purse  •  18–25 players  •  max 8 overseas  •  $players players in the pool',

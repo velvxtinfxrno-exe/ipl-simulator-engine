@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 import '../engine/engine.dart';
 
 class AuctionMatchScreen extends StatefulWidget {
-  const AuctionMatchScreen({super.key, required this.match, this.onCompleted});
+  const AuctionMatchScreen({
+    super.key,
+    required this.match,
+    this.onCompleted,
+    this.onProgress,
+  });
 
   final CricketMatch match;
   final ValueChanged<CricketMatch>? onCompleted;
+  final VoidCallback? onProgress;
 
   @override
   State<AuctionMatchScreen> createState() => _AuctionMatchScreenState();
@@ -17,7 +23,11 @@ class _AuctionMatchScreenState extends State<AuctionMatchScreen> {
     final match = widget.match;
     if (match.isComplete) return;
     setState(play);
-    if (match.isComplete) widget.onCompleted?.call(match);
+    if (match.isComplete) {
+      widget.onCompleted?.call(match);
+    } else {
+      widget.onProgress?.call();
+    }
   }
 
   @override
