@@ -3,15 +3,23 @@ import 'package:flutter/material.dart';
 import '../engine/engine.dart';
 
 class AuctionMatchScreen extends StatefulWidget {
-  const AuctionMatchScreen({super.key, required this.match});
+  const AuctionMatchScreen({super.key, required this.match, this.onCompleted});
 
   final CricketMatch match;
+  final ValueChanged<CricketMatch>? onCompleted;
 
   @override
   State<AuctionMatchScreen> createState() => _AuctionMatchScreenState();
 }
 
 class _AuctionMatchScreenState extends State<AuctionMatchScreen> {
+  void _advance(VoidCallback play) {
+    final match = widget.match;
+    if (match.isComplete) return;
+    setState(play);
+    if (match.isComplete) widget.onCompleted?.call(match);
+  }
+
   @override
   Widget build(BuildContext context) {
     final match = widget.match;
@@ -49,15 +57,15 @@ class _AuctionMatchScreenState extends State<AuctionMatchScreen> {
                   runSpacing: 8,
                   children: [
                     FilledButton(
-                      onPressed: () => setState(match.playBall),
+                      onPressed: () => _advance(match.playBall),
                       child: const Text('Next ball'),
                     ),
                     OutlinedButton(
-                      onPressed: () => setState(match.playOver),
+                      onPressed: () => _advance(match.playOver),
                       child: const Text('Next over'),
                     ),
                     OutlinedButton(
-                      onPressed: () => setState(match.playAll),
+                      onPressed: () => _advance(match.playAll),
                       child: const Text('Simulate to end'),
                     ),
                   ],

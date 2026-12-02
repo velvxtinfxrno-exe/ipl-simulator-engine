@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../auction/auction_engine.dart';
+import '../auction/auction_league.dart';
 import '../engine/engine.dart';
 import '../online/room_backend.dart';
+import 'auction_league_screen.dart';
 import 'auction_lineup_screen.dart';
 import 'online_auction_screen.dart';
 
@@ -52,6 +54,7 @@ class AuctionScreen extends StatefulWidget {
 class _AuctionScreenState extends State<AuctionScreen> {
   List<Cricketer>? _pool;
   AuctionController? _c;
+  AuctionLeague? _league;
   Timer? _timer;
   String? _error;
 
@@ -84,7 +87,22 @@ class _AuctionScreenState extends State<AuctionScreen> {
   void _restart() {
     _timer?.cancel();
     _c?.dispose();
-    setState(() => _c = null);
+    setState(() {
+      _c = null;
+      _league = null;
+    });
+  }
+
+  void _openLeague() {
+    final controller = _c!;
+    try {
+      final league = _league ??= AuctionLeague(controller.auction.teams, controller.human);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => AuctionLeagueScreen(league: league)),
+      );
+    } on InvalidSquad catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   @override
@@ -109,6 +127,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                             ? AuctionSummary(
                                 c: _c!,
                                 onRestart: _restart,
+                                onOpenLeague: _openLeague,
                                 onSetLineup: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) => AuctionLineupScreen(
@@ -622,10 +641,17 @@ class _MySquad extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class AuctionSummary extends StatelessWidget {
-  const AuctionSummary({super.key, required this.c, required this.onRestart, this.onSetLineup});
+  const AuctionSummary({
+    super.key,
+    required this.c,
+    required this.onRestart,
+    this.onSetLineup,
+    this.onOpenLeague,
+  });
   final AuctionView c;
   final VoidCallback onRestart;
   final VoidCallback? onSetLineup;
+  final VoidCallback? onOpenLeague;
 
   @override
   Widget build(BuildContext context) {
@@ -642,6 +668,8 @@ class AuctionSummary extends StatelessWidget {
         style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 16),
+      if (onOpenLeague != null)
+        FilledButton(onPressed: onOpenLeague, child: const Text('Open offline league')),
       if (onSetLineup != null) ...[
         FilledButton(onPressed: onSetLineup, child: const Text('Set Playing XI')),
         const SizedBox(height: 16),

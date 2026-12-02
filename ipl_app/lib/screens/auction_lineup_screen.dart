@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../auction/auction.dart';
+import '../auction/playing_xi.dart';
 import '../engine/engine.dart';
 import 'auction_match_screen.dart';
-
-const _overseasLimit = 4;
 
 class AuctionLineupScreen extends StatefulWidget {
   const AuctionLineupScreen({
     super.key,
     required this.team,
     required this.opponents,
+    this.fixturePitch,
+    this.startFixture,
+    this.onFixtureComplete,
   });
 
   final AuctionTeam team;
   final List<AuctionTeam> opponents;
+  final Pitch? fixturePitch;
+  final CricketMatch Function(Squad)? startFixture;
+  final ValueChanged<CricketMatch>? onFixtureComplete;
 
   @override
   State<AuctionLineupScreen> createState() => _AuctionLineupScreenState();
@@ -26,12 +31,12 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
   ];
   late final _opponents = {
     for (final team in widget.opponents)
-      team: _suggestXI(team.squad.map((purchase) => purchase.player)),
+      team: suggestXI(team.squad.map((purchase) => purchase.player)),
   }..removeWhere((_, xi) => xi.length != squadSize);
-  late final _xi = _suggestXI(_roster);
+  late final _xi = suggestXI(_roster);
   late AuctionTeam? _opponent = _opponents.keys.firstOrNull;
   final _customOvers = <Pitch, List<String>>{};
-  Pitch _pitch = Pitch.neutral;
+  late Pitch _pitch = widget.fixturePitch ?? Pitch.neutral;
 
   void _toggle(Cricketer player, bool selected) {
     setState(() {
@@ -55,7 +60,7 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
     final overs = ready
         ? {
             for (final pitch in Pitch.values)
-              pitch: _customOvers[pitch] ?? _suggestOvers(_xi, pitch),
+              pitch: _customOvers[pitch] ?? suggestOvers(_xi, pitch),
           }
         : null;
     final plan = overs == null ? null : BowlingPlan(overs);
@@ -85,14 +90,14 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               Text(
-                '${_xi.length}/$squadSize selected · $overseas/$_overseasLimit overseas',
+                '${_xi.length}/$squadSize selected · $overseas/$playingXiOverseasLimit overseas',
               ),
               if (_roster.length < squadSize)
                 const Text(
                   'Your auction squad is too small to field a Playing XI.',
                 ),
               const SizedBox(height: 16),
-              if (_opponents.isNotEmpty)
+              if (widget.startFixture == null && _opponents.isNotEmpty)
                 DropdownButtonFormField<AuctionTeam>(
                   initialValue: _opponent,
                   isExpanded: true,
@@ -103,15 +108,20 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
                   ],
                   onChanged: (team) => setState(() => _opponent = team),
                 ),
-              DropdownButtonFormField<Pitch>(
-                initialValue: _pitch,
-                decoration: const InputDecoration(labelText: 'Match pitch'),
-                items: [
-                  for (final pitch in Pitch.values)
-                    DropdownMenuItem(value: pitch, child: Text(pitch.label)),
-                ],
-                onChanged: (pitch) => setState(() => _pitch = pitch!),
-              ),
+              if (widget.fixturePitch != null)
+                Text(
+                  'Facing ${_opponent!.name} on a ${_pitch.label.toLowerCase()} pitch',
+                )
+              else
+                DropdownButtonFormField<Pitch>(
+                  initialValue: _pitch,
+                  decoration: const InputDecoration(labelText: 'Match pitch'),
+                  items: [
+                    for (final pitch in Pitch.values)
+                      DropdownMenuItem(value: pitch, child: Text(pitch.label)),
+                  ],
+                  onChanged: (pitch) => setState(() => _pitch = pitch!),
+                ),
               const SizedBox(height: 12),
               ExpansionTile(
                 title: const Text('Select players'),
@@ -134,7 +144,7 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
                           _xi.contains(player) ||
                               (!ready &&
                                   (!player.isOverseas ||
-                                      overseas < _overseasLimit))
+                                      overseas < playingXiOverseasLimit))
                           ? (selected) => _toggle(player, selected!)
                           : null,
                     ),
@@ -222,56 +232,32 @@ class _AuctionLineupScreenState extends State<AuctionLineupScreen> {
     );
   }
 
-  void _startMatch(BowlingPlan plan) {
+  Future<void> _startMatch(BowlingPlan plan) async {
     final opponent = _opponent!;
     final away = _opponents[opponent]!;
-    final match = CricketMatch(
-      Squad(widget.team.name, _xi, plan: plan),
-      Squad(
-        opponent.name,
-        away,
-        plan: BowlingPlan({
-          for (final pitch in Pitch.values) pitch: _suggestOvers(away, pitch),
-        }),
+    final xi = Squad(widget.team.name, _xi, plan: plan);
+    final match =
+        widget.startFixture?.call(xi) ??
+        CricketMatch(
+          xi,
+          Squad(
+            opponent.name,
+            away,
+            plan: BowlingPlan({
+              for (final pitch in Pitch.values)
+                pitch: suggestOvers(away, pitch),
+            }),
+          ),
+          MatchEnvironment(_pitch, t20Overs),
+        );
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AuctionMatchScreen(
+          match: match,
+          onCompleted: widget.onFixtureComplete,
+        ),
       ),
-      MatchEnvironment(_pitch, t20Overs),
     );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => AuctionMatchScreen(match: match)),
-    );
+    if (widget.startFixture != null && mounted) Navigator.of(context).pop();
   }
-}
-
-List<Cricketer> _suggestXI(Iterable<Cricketer> roster) {
-  final attack = roster.where((player) => player.bowling != null).toList()
-    ..sort(
-      (a, b) =>
-          b.bowlingOn(Pitch.neutral).compareTo(a.bowlingOn(Pitch.neutral)),
-    );
-  final batting = roster.toList()
-    ..sort(
-      (a, b) =>
-          b.battingOn(Pitch.neutral).compareTo(a.battingOn(Pitch.neutral)),
-    );
-  final selected = <Cricketer>{};
-  var overseas = 0;
-  for (final player in attack) {
-    if (player.isOverseas && overseas == _overseasLimit) continue;
-    selected.add(player);
-    if (player.isOverseas) overseas++;
-    if (selected.length == t20Overs ~/ t20Quota) break;
-  }
-  for (final player in batting) {
-    if (player.isOverseas && overseas == _overseasLimit) continue;
-    if (selected.add(player) && player.isOverseas) overseas++;
-    if (selected.length == squadSize) break;
-  }
-  return batting.where(selected.contains).toList();
-}
-
-List<String> _suggestOvers(List<Cricketer> xi, Pitch pitch) {
-  final attack = [...xi]
-    ..sort((a, b) => b.bowlingOn(pitch).compareTo(a.bowlingOn(pitch)));
-  final bowlers = attack.take(t20Overs ~/ t20Quota).toList();
-  return List.generate(t20Overs, (i) => bowlers[i % bowlers.length].id);
 }
