@@ -273,17 +273,59 @@ class AuctionLeague {
         ? fixture.away
         : null;
     if (winningTeam == null && fixture.stage != null) {
-      final winner = standings
-          .firstWhere((row) => fixture.includes(row.team))
-          .team;
+      final (winner, summary) = _playSuperOvers(fixture, match);
       _results[fixture] = LeagueResult(
         match,
         winnerId: winner.id,
-        summary: '${winner.name} wins the tie on league seeding',
+        summary: summary,
       );
       return;
     }
     _results[fixture] = LeagueResult(match, winnerId: winningTeam?.id);
+  }
+
+  (AuctionTeam, String) _playSuperOvers(
+    LeagueFixture fixture,
+    CricketMatch match,
+  ) {
+    final home = match.first.batting;
+    final away = match.first.bowling;
+    final env = MatchEnvironment(fixture.pitch, 1);
+    // The chasing side bats first in the first Super Over, then the order alternates.
+    for (var attempt = 1; attempt <= 5; attempt++) {
+      final awayFirst = attempt.isOdd;
+      final batting = awayFirst ? away : home;
+      final chasing = awayFirst ? home : away;
+      final first = Innings(batting, chasing, env, match.engine);
+      _playSuperOver(first);
+      final second = Innings(
+        chasing,
+        batting,
+        env,
+        match.engine,
+        target: first.runs + 1,
+      );
+      _playSuperOver(second);
+      if (first.runs == second.runs) continue;
+      final winner = (first.runs > second.runs) == awayFirst
+          ? fixture.away
+          : fixture.home;
+      final score =
+          '${first.batting.name} ${first.runs}/${first.wickets}, '
+          '${second.batting.name} ${second.runs}/${second.wickets}';
+      return (winner, '${winner.name} wins Super Over $attempt ($score)');
+    }
+    final seed = standings.firstWhere((row) => fixture.includes(row.team)).team;
+    return (
+      seed,
+      '${seed.name} wins on league seeding after five tied Super Overs',
+    );
+  }
+
+  void _playSuperOver(Innings innings) {
+    while (!innings.isComplete && innings.wickets < 2) {
+      innings.playBall();
+    }
   }
 
   Map<String, Object?> toJson() => {

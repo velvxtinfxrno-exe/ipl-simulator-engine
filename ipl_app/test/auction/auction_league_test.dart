@@ -232,4 +232,72 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets(
+    'a tied playoff waits for the Super Over and advances its winner',
+    (tester) async {
+      tester.view.physicalSize = const Size(440, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final teams = [
+        for (var i = 0; i < 4; i++)
+          AuctionTeam('team$i', 'Team $i', 0)
+            ..squad.addAll([
+              for (var j = 0; j < 11; j++) Purchase(fake('playoff_${i}_$j'), 0),
+            ]),
+      ];
+      final initial = AuctionLeague(teams, teams.first);
+      final snapshot = initial.toJson();
+      snapshot['results'] = {
+        for (final f in initial.fixtures)
+          f.id: {
+            'summary': 'Complete',
+            'score': 'Match complete',
+            'homeRuns': f.home.id.compareTo(f.away.id) < 0 ? 180 : 150,
+            'awayRuns': f.home.id.compareTo(f.away.id) < 0 ? 150 : 180,
+            'homeBalls': 120,
+            'awayBalls': 120,
+          },
+      };
+      final league = AuctionLeague.fromJson(
+        snapshot,
+        teams
+            .expand((team) => team.squad.map((purchase) => purchase.player))
+            .toList(),
+      );
+      final fixture = league.nextPlayerFixture!;
+      expect(fixture.stage, PlayoffStage.qualifier1);
+      final xi = Squad(
+        league.human.name,
+        league.human.squad.map((p) => p.player).toList(),
+      );
+      final match = league.startPlayerMatch(fixture, xi)..playAll();
+      match.second!
+        ..runs = match.first.runs
+        ..legalBalls = match.second!.maxBalls;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AuctionMatchScreen(
+            match: match,
+            resolveTie: () {
+              league.completePlayerMatch(fixture, match);
+              return league.resultOf(fixture)!.summary;
+            },
+          ),
+        ),
+      );
+      expect(league.resultOf(fixture), isNull);
+      expect(find.text('Match tied'), findsOneWidget);
+      await tester.ensureVisible(find.text('Play Super Over'));
+      await tester.tap(find.text('Play Super Over'));
+      await tester.pump();
+      final result = league.resultOf(fixture)!;
+      expect(result.winnerId, isIn([fixture.home.id, fixture.away.id]));
+      expect(result.summary, contains('Super Over'));
+      expect(find.text(result.summary), findsOneWidget);
+      expect(find.text('Play Super Over'), findsNothing);
+      expect(league.standings.every((row) => row.played == 3), isTrue);
+    },
+  );
 }

@@ -128,6 +128,11 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
     final league = widget.league;
     void onComplete(CricketMatch match) =>
         _change(() => league.completePlayerMatch(fixture, match));
+    String resolveTie(CricketMatch match) {
+      onComplete(match);
+      return league.resultOf(fixture)!.summary;
+    }
+
     final inProgress = league.matchInProgress(fixture);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -143,11 +148,15 @@ class _AuctionLeagueScreenState extends State<AuctionLeagueScreen> {
                 },
                 onFixtureComplete: onComplete,
                 onFixtureProgress: widget.onChanged,
+                resolveFixtureTie: fixture.stage == null ? null : resolveTie,
               )
             : AuctionMatchScreen(
                 match: inProgress,
                 onCompleted: onComplete,
                 onProgress: widget.onChanged,
+                resolveTie: fixture.stage == null
+                    ? null
+                    : () => resolveTie(inProgress),
               ),
       ),
     );

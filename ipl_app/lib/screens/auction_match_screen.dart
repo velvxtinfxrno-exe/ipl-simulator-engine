@@ -8,22 +8,34 @@ class AuctionMatchScreen extends StatefulWidget {
     required this.match,
     this.onCompleted,
     this.onProgress,
+    this.resolveTie,
   });
 
   final CricketMatch match;
   final ValueChanged<CricketMatch>? onCompleted;
   final VoidCallback? onProgress;
+  final String Function()? resolveTie;
 
   @override
   State<AuctionMatchScreen> createState() => _AuctionMatchScreenState();
 }
 
 class _AuctionMatchScreenState extends State<AuctionMatchScreen> {
+  String? _tieResult;
+
+  bool get _needsSuperOver {
+    final match = widget.match;
+    return widget.resolveTie != null &&
+        match.isComplete &&
+        match.first.runs == match.second!.runs &&
+        _tieResult == null;
+  }
+
   void _advance(VoidCallback play) {
     final match = widget.match;
     if (match.isComplete) return;
     setState(play);
-    if (match.isComplete) {
+    if (match.isComplete && !_needsSuperOver) {
       widget.onCompleted?.call(match);
     } else {
       widget.onProgress?.call();
@@ -53,7 +65,7 @@ class _AuctionMatchScreenState extends State<AuctionMatchScreen> {
               _InningsCard(innings: match.first),
               if (match.second case final chase?) _InningsCard(innings: chase),
               const SizedBox(height: 12),
-              if (match.result() case final result?)
+              if ((_tieResult ?? match.result()) case final result?)
                 Semantics(
                   liveRegion: true,
                   child: Text(
@@ -79,6 +91,12 @@ class _AuctionMatchScreenState extends State<AuctionMatchScreen> {
                       child: const Text('Simulate to end'),
                     ),
                   ],
+                ),
+              if (_needsSuperOver)
+                FilledButton(
+                  onPressed: () =>
+                      setState(() => _tieResult = widget.resolveTie!()),
+                  child: const Text('Play Super Over'),
                 ),
               if (latest != null)
                 Padding(
