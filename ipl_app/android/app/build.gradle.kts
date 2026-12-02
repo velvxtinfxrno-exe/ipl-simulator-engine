@@ -27,7 +27,7 @@ android {
         applicationId = "com.example.ipl_app"
         
         // --- THE TWO FIXES ARE HERE ---
-        minSdk = 23                             // Changed from flutter.minSdkVersion
+        minSdk = flutter.minSdkVersion                             // Changed from flutter.minSdkVersion
         multiDexEnabled = true                  // Added for Firebase
         // ------------------------------
         

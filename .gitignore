@@ -9,3 +9,6 @@ ipl_app/.flutter-plugins-dependencies
 
 # Python cache
 backend/__pycache__/
+# Data tools
+tools/.venv/
+tools/source/cricsheet/*.zip

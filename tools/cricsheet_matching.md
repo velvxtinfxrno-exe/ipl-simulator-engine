@@ -1,0 +1,255 @@
+# Cricsheet matching
+
+301 of 542 players found in IPL ball-by-ball data; the rest have no IPL games yet and are priced as uncapped (zero career stats).
+
+## Shared initials and surname (first one used: most recent, then most games)
+
+- Rinku Singh: RK Singh (last 2026, 72 m); RP Singh (last 2016, 82 m)
+- Cameron Green: C Green (last 2026, 43 m); CJ Green (last 2020, 1 m)
+- Finn Allen: FH Allen (last 2026, 11 m); FA Allen (last 2022, 5 m)
+- Karn Sharma: KV Sharma (last 2025, 90 m); KS Sharma (last 2023, 3 m)
+- Shubham Dubey: SB Dubey (last 2026, 20 m); SR Dubey (last 2026, 4 m)
+
+## No IPL games found
+
+- Wanindu Hasaranga
+- Varun Chakravarthy
+- Sai Sudharsan
+- Taskin Ahmed
+- Charith Asalanka
+- Kamindu Mendis
+- Prabhsimran Singh
+- Kusal Mendis
+- Ben Duckett
+- Ben Sears
+- Dushmantha Chameera
+- Gus Atkinson
+- Nitish Kumar Reddy
+- Prasidh Krishna
+- Rehan Ahmed
+- Sai Kishore
+- Shoriful Islam
+- Kusal Perera
+- Reeza Hendricks
+- Ben McDermott
+- Binura Fernando
+- Dan Lawrence
+- Dasun Shanaka
+- Dunith Wellalage
+- Joe Clarke
+- Kyle Verreynne
+- Liam Dawson
+- Roston Chase
+- Saqib Mahmood
+- Sarfaraz Khan
+- Vijay Kumar
+- Waqar Salamkheil
+- Brydon Carse
+- Qais Ahmad
+- Will Sutherland
+- Abhimanyu Easwaran
+- Olly Stone
+- Tanzim Hasan Sakib
+- Wes Agar
+- Rishad Hossain
+- Chama Milind
+- Delano Potgieter
+- Dharmendrasinh Jadeja
+- Eathan Bosch
+- Jordan Cox
+- Josh Tongue
+- Muhammad Abbas
+- Nathan Smith
+- Beau Webster
+- Manisankar Murasingh
+- Matthew Potts
+- Rajesh Mohanty
+- Sonu Yadav
+- Tom Moores
+- Virandeep Singh
+- Wiaan Mulder
+- Aman Khan
+- Atit Sheth
+- Naman Tiwari
+- Prithvi Raj
+- Swastik Chikara
+- Tiaan van Vuuren
+- Zak Foulkes
+- Srikar Bharat
+- Aaqib Khan
+- Abhilash Shetty
+- Guruswamy Ajitesh
+- Jack Edwards
+- Jhathavedh Subramanyan
+- Krishnan Shrijith
+- Manvanth Kumar
+- Miles Hammond
+- Nahid Rana
+- Raj Limbani
+- Rakibul Hasan
+- Rohan Kunnummal
+- Shiva Singh
+- Sunny Sandhu
+- Tanay Thyagarajan
+- Tim Robinson
+- Vicky Ostwal
+- Adarsh Singh
+- Atharva Ankolekar
+- Bayanda Majola
+- Dian Forrester
+- Hardik Raj
+- Jamie Smith
+- Lone Nasir
+- Manish Reddy
+- Ninad Rathva
+- Rajan Kumar
+- Salman Nizar
+- Tristan Luus
+- Utkarsh Singh
+- Vidyadhar Patil
+- Wahidullah Zadran
+- Aarya Desai
+- Abhinav Tejrana
+- Abid Mushtaq
+- Ackeem Auguste
+- Ajay Mandal
+- Aman Shekhawat
+- Ankit Kumar
+- Arab Gul
+- Bevon Jacobs
+- Bhanu Pania
+- Chintal Gandhi
+- Connor Esterhuizen
+- Dhrumil Matkar
+- Divesh Sharma
+- Hardik Tamore
+- Harnoor Singh
+- Harsh Tyagi
+- Karan Lal
+- Krains Fuletra
+- Kunal Chandela
+- M Hemanth Reddy
+- Manan Bhardwaj
+- Mohamed Ali
+- Mridul Surroch
+- Parikshit Valsangkar
+- Qamran Iqbal
+- R Rajkumar
+- R Ravi Kumar
+- Rahul Buddhi
+- Rakshan Readdi
+- Sachin Dhas
+- Sadek Hussain
+- Saumy Pandey
+- Sharafuddeen
+- Shreyan Chakraborty
+- Shubham Rana
+- Siddarth Yadav
+- Srihari Nair
+- Tanmay Agarwal
+- Tushar Raheja
+- Vaibhav Sooryavanshi
+- Aaron Varghese
+- Abhimanyusingh Rajput
+- Abhishek Pathak
+- Ahammed Imran
+- Akhil Scaria
+- Akshu Bajwa
+- Aman Rao
+- Amit Kumar
+- Anuj Thakral
+- Arfaz Ahmed
+- Arpit Guleria
+- Arpit Rana
+- Arsh Ranga
+- Aryaman Singh
+- Atal Bihari Rai
+- Atif Mushtaq
+- Ayaz Khan
+- Ayush Doseja
+- Ayush Vartak
+- Bailapudi Yeswanth
+- Bal Krishna
+- Bipin Saurabh
+- Daksh Kamra
+- Daniel Lategan
+- Deependra Singh
+- Dheeraj Kumar
+- Eden Apple Tom
+- Emanjot Singh Chahal
+- Esakkimuthu Ayyakutti
+- Hemang Patel
+- Himanshu Bisht
+- Irfan Umair
+- Ishan Mulchandani
+- Izaz Sawariya
+- Jikku Bright
+- Kanishk Chouhan
+- Kartik Chadha
+- Khilan Patel
+- Kukna Ajay Singh
+- Luckyraj Vaghela
+- Macneil Noronha
+- Madhav Bajaj
+- Mangesh Yadav
+- Mayank Gusain
+- Mohammed Izhar
+- Money Grewal
+- Naman Pushpak
+- Nikhil Chaudhary
+- Nitin Sai Yadav
+- Onkar Tarmale
+- Pankaj Jaswal
+- Parikshit Dhanak
+- Parth Rekhade
+- Parth Vats
+- Prerit Dutta
+- Prince Balwant Rai
+- Pugazhendi Akash
+- Pukhraj Mann
+- Purav Agarwal
+- Pyla Avinash
+- RS Ambrish
+- Rahul Namala
+- Rajat Verma
+- Rishabh Chouhan
+- Ritik Tada
+- Rohit Yadav
+- Roshan Waghsare
+- Ruchit Ahir
+- Sabir Khan
+- Safvan Patel
+- Sagar Solanki
+- Sairaj Patil
+- Sammar Gajjar
+- Saransh Jain
+- Saranu Nishanth
+- Sarthak Ranjan
+- Satvik Deswal
+- Satyanarayana Raju
+- Sayan Ghosh
+- Sayed Irfan Aftab
+- Shivalik Sharma
+- Shivam Shukla
+- Shreevathsa Acharya
+- Shreyas Chavan
+- Shubham Kapse
+- Shubhang Hegde
+- Siddhant Rana
+- Siddharth Joon
+- Sooraj Sangaraju
+- Sunil Kumar
+- Swastik Samal
+- Traveen Mathew
+- Tripuresh Singh
+- Vansh Bedi
+- Varun Bisht
+- Vihaan Malhotra
+- Vishal Mandwal
+- Vishal Nishad
+- Vishnu Solanki
+- Vishvaraj Jadeja
+- Waseem Khanday
+- Yash Dicholkar
+- Yashvardhan Dalal
+- Yuvraj Chaudhary
